@@ -27,8 +27,7 @@ env:
 
 jobs:
   publish:
-    # An arm64 runner builds the arm64 function natively. cargo-lambda reaches for Zig only when the host
-    # and the target differ, and the public repository gets these runners free.
+    # The arm64 runner is free for a public repository and builds the arm64 target directly.
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +47,17 @@ jobs:
 
       - name: Add the Lambda target
         run: rustup target add "$LAMBDA_TARGET" 2>/dev/null || true
+
+      - name: Install Zig
+        # cargo-lambda links arm64 with Zig and does not fetch it: without this the build stops with
+        # "Zig is not installed in your system, please install it and run Cargo Lambda again".
+        run: |
+          zig_version=0.13.0
+          arch=$(uname -m)
+          curl -sSL "https://ziglang.org/download/${zig_version}/zig-linux-${arch}-${zig_version}.tar.xz" -o /tmp/zig.tar.xz
+          sudo tar -xJf /tmp/zig.tar.xz -C /usr/local
+          sudo ln -sf "/usr/local/zig-linux-${arch}-${zig_version}/zig" /usr/local/bin/zig
+          zig version
 
       - name: Build the function
         working-directory: mesh-hydro-service
