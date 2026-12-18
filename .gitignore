@@ -342,3 +342,12 @@ healthchecksdb
 *.msix
 *.appx
 *.msixupload
+
+# EyeGuard mesh deployment artifacts and Rust build output
+infra/cdk.out/
+target/
+
+# The mesh service keeps its entry points in a `bin` directory, which the Visual Studio template ignores
+# wholesale. Without this, `src/bin/lambda.rs` never reaches the repository and the workflow has no
+# `mesh-lambda` binary to build.
+!mesh-hydro-service/src/bin/

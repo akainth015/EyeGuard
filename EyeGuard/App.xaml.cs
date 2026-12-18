@@ -1,4 +1,5 @@
-﻿using Microsoft.UI.Xaml;
+﻿using EyeGuard.Mesh.Contracts;
+using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Microsoft.Windows.AppNotifications;
 using Microsoft.Windows.AppNotifications.Builder;
@@ -15,6 +16,7 @@ namespace EyeGuard
     public partial class App : Application
     {
         private Break breakInstance;
+        private readonly MeshClient meshClient = new(SettingsService.Instance);
         private int consecutiveRestartSkips = 0;
         private const int MAX_RESTART_SKIPS = 3;
 
@@ -71,6 +73,10 @@ namespace EyeGuard
             if (activatedEventArgs.Kind == ExtendedActivationKind.Launch && clArgs.Length == 1)
             {
                 NotifyStartingInBackground();
+
+                // A leak-mitigation restart also launches the app, so only a user launch is an installation
+                // coming online.
+                meshClient.EnqueueEvent("app_started");
             }
 
             secretWindow = new MainWindow();
@@ -89,6 +95,22 @@ namespace EyeGuard
                     UpdateMinutesBeforeNextBreak(breakInterval);
                     Debug.WriteLine("Setting the next break to " + breakInterval + " minutes from now because the user is away");
                     continue;
+                }
+
+                // Heartbeat once a minute, and only while the device is unlocked and the user opted in.
+                if (meshClient.IsEnabled)
+                {
+                    meshClient.QueueHeartbeat(new HeartbeatSnapshot
+                    {
+                        InstallationId = SettingsService.Instance.InstallationId,
+                        NowUtc = DateTimeOffset.UtcNow,
+                        LastActiveUtc = PInvokeUtils.GetLastInputUtc(),
+                        UntilNextBreak = TimeSpan.FromMinutes(minutesBeforeNextBreak),
+                        IsInterruptible = IsInterruptible(notificationState),
+                        BreaksPaused = SettingsService.Instance.IsPaused,
+                        BreakIntervalMinutes = SettingsService.Instance.BreakInterval,
+                        BreakDurationSeconds = SettingsService.Instance.BreakDuration,
+                    });
                 }
 
                 if (minutesBeforeNextBreak == 0)
@@ -134,6 +156,7 @@ namespace EyeGuard
                     }
 
                     breakInstance = new Break();
+                    breakInstance.Ended += OnBreakEnded;
                     await Task.Delay(TimeSpan.FromSeconds(SettingsService.Instance.BreakDuration + 1));
 
                     // https://github.com/microsoft/microsoft-ui-xaml/issues/7282#issuecomment-1717060648
@@ -156,6 +179,36 @@ namespace EyeGuard
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Whether a break triggered right now would be allowed to interrupt. This is the same verdict the
+        /// loop uses before showing a break, reported to the mesh as eligibility.
+        /// </summary>
+        private static bool IsInterruptible(int notificationState)
+        {
+            if (notificationState != 5)
+            {
+                return false;
+            }
+
+            if (FocusSessionManager.IsSupported && FocusSessionManager.GetDefault().IsFocusActive)
+            {
+                return false;
+            }
+
+            IntPtr foregroundWindow = PInvokeUtils.GetForegroundWindow();
+            return foregroundWindow == IntPtr.Zero || !PInvokeUtils.isFullscreen(foregroundWindow);
+        }
+
+        private void OnBreakEnded(object sender, bool skipped)
+        {
+            if (sender is Break endedBreak)
+            {
+                endedBreak.Ended -= OnBreakEnded;
+            }
+
+            meshClient.EnqueueEvent(skipped ? "break_skipped" : "break_completed");
         }
 
         private static void NotifyStartingInBackground()

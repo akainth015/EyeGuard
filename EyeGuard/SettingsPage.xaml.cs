@@ -7,6 +7,7 @@ namespace EyeGuard
 {
     public sealed partial class SettingsPage : Page
     {
+        private readonly MeshClient meshClient = new(SettingsService.Instance);
         private Windows.Media.Playback.MediaPlayer previewMediaPlayer;
 
         public SettingsPage()
@@ -32,6 +33,21 @@ namespace EyeGuard
 
             BreakSoundPathTextBox.Text = settingsService.BreakSound;
             UpdateSoundDuration(settingsService.BreakSound);
+
+            MeshServerUrlTextBox.Text = settingsService.MeshServerUrl;
+            UpdateMeshStatus();
+        }
+
+        private void UpdateMeshStatus()
+        {
+            MeshStatusText.Text = $"{meshClient.Status} Installation id: {SettingsService.Instance.InstallationId}.";
+        }
+
+        private void MeshServerUrlTextBox_LostFocus(object sender, RoutedEventArgs e)
+        {
+            SettingsService.Instance.MeshServerUrl = MeshServerUrlTextBox.Text;
+            MeshServerUrlTextBox.Text = SettingsService.Instance.MeshServerUrl;
+            UpdateMeshStatus();
         }
 
         private void BreakIntervalSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)

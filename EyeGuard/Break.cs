@@ -15,7 +15,11 @@ namespace EyeGuard
         private bool useMinutesFormat;
         private Timer countdownTimer;
         private MediaPlayer mediaPlayer;
+        private bool skipped;
         private DispatcherQueue dispatcherQueue = DispatcherQueue.GetForCurrentThread();
+
+        /// <summary>Raised once when the break ends; true when the user skipped it.</summary>
+        internal event EventHandler<bool> Ended;
 
         internal Break()
         {
@@ -82,6 +86,7 @@ namespace EyeGuard
 
         private void SkipBreak(RestWindow _, object e)
         {
+            skipped = true;
             EndBreak();
         }
 
@@ -93,6 +98,8 @@ namespace EyeGuard
                 dispatcherQueue.TryEnqueue(window.Close);
             }
             restWindows.Clear();
+
+            Ended?.Invoke(this, skipped);
         }
 
         private bool OpenRestWindowOnMonitor(IntPtr hMonitor, IntPtr hdcMonitor, ref RectStruct lprcMonitor, IntPtr dwData)

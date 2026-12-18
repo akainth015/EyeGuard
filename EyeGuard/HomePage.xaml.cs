@@ -8,6 +8,8 @@ namespace EyeGuard
 {
     public sealed partial class HomePage : Page
     {
+        private readonly MeshClient meshClient = new(SettingsService.Instance);
+
         public HomePage()
         {
             InitializeComponent();
@@ -26,6 +28,9 @@ namespace EyeGuard
 
             // Load pause settings
             LoadPauseSettings();
+
+            // Load the mesh opt-in
+            LoadMeshOptIn();
 
             // Check and display add-on promotion after page is loaded
             this.Loaded += HomePage_Loaded;
@@ -251,6 +256,18 @@ namespace EyeGuard
         {
             // Return to the appropriate state without changing settings
             UpdatePauseStatus();
+        }
+
+        private void LoadMeshOptIn()
+        {
+            MeshOptInCheckBox.IsChecked = SettingsService.Instance.MeshEnabled;
+            MeshStatusText.Text = meshClient.Status;
+        }
+
+        private void MeshOptInCheckBox_Changed(object sender, RoutedEventArgs e)
+        {
+            SettingsService.Instance.MeshEnabled = MeshOptInCheckBox.IsChecked == true;
+            MeshStatusText.Text = meshClient.Status;
         }
 
         private void SettingsButton_Click(object sender, RoutedEventArgs e)

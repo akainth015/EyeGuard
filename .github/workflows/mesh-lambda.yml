@@ -1,0 +1,83 @@
+name: mesh lambda
+
+# Builds the mesh function for arm64, publishes it to the code bucket, and points the function at it.
+# No AWS keys are stored: the job assumes a role through GitHub's OIDC token, and that role can only
+# write this function's code object and update this function.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, main]
+    paths:
+      - 'mesh-hydro/**'
+      - 'mesh-hydro-service/**'
+      - '.github/workflows/mesh-lambda.yml'
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  STAGE: dev
+  CARGO_LAMBDA_VERSION: v1.9.2
+  FUNCTION_NAME: eyeguard-mesh-api-dev
+  RUST_VERSION: 1.100.1
+  # cargo-lambda builds provided.al2023 binaries through Zig, so no emulation is involved.
+  LAMBDA_TARGET: aarch64-unknown-linux-gnu
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - name: Install cargo-lambda
+        run: |
+          curl -sSL "https://github.com/cargo-lambda/cargo-lambda/releases/download/${CARGO_LAMBDA_VERSION}/cargo-lambda-${CARGO_LAMBDA_VERSION}.x86_64-unknown-linux-musl.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin
+          cargo lambda --version
+
+      - name: Add the Lambda target
+        run: rustup target add "$LAMBDA_TARGET"
+
+      - name: Build the function
+        working-directory: mesh-hydro-service
+        run: cargo lambda build --release --arm64 --bin mesh-lambda
+
+      - name: Package the bootstrap
+        run: |
+          cd mesh-hydro-service/target/lambda/mesh-lambda
+          zip -j "$GITHUB_WORKSPACE/bootstrap.zip" bootstrap
+          ls -l "$GITHUB_WORKSPACE/bootstrap.zip"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Publish the code object
+        run: |
+          bucket=$(aws cloudformation describe-stacks \
+            --stack-name "EyeGuard-Mesh-Foundation-$STAGE" \
+            --query "Stacks[0].Outputs[?OutputKey=='CodeBucketName'].OutputValue" \
+            --output text)
+          if [ -z "$bucket" ] || [ "$bucket" = "None" ]; then
+            echo "No code bucket: deploy infra/deploy.ps1 first" >&2
+            exit 1
+          fi
+          aws s3 cp bootstrap.zip "s3://$bucket/bootstrap.zip"
+          echo "CODE_BUCKET=$bucket" >> "$GITHUB_ENV"
+
+      - name: Point the function at the new code
+        run: |
+          aws lambda update-function-code \
+            --function-name "$FUNCTION_NAME" \
+            --s3-bucket "$CODE_BUCKET" \
+            --s3-key bootstrap.zip \
+            --no-cli-pager \
+            --query '{FunctionName:FunctionName,CodeSize:CodeSize,LastModified:LastModified}'

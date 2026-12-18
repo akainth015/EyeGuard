@@ -1,0 +1,1 @@
+{"protocolVersion":"1","meshId":"mesh-1","installationId":"device-a","deviceName":"laptop","platform":"windows","appVersion":"unknown","lastActiveUtc":"2026-12-18T07:59:57+00:00","plannedBreakUtc":"2026-12-18T08:18:00+00:00","isInterruptible":true,"breaksPaused":false,"breakIntervalMinutes":20,"breakDurationSeconds":20,"sentAtUtc":"2026-12-18T08:00:00+00:00"}

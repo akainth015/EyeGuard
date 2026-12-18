@@ -222,6 +222,27 @@
                         </StackPanel>
                     </Grid>
                 </StackPanel>
+
+                <!-- EyeGuard Mesh -->
+                <StackPanel Spacing="12">
+                    <TextBlock Text="EyeGuard Mesh" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                    <TextBlock
+                    Text="Where heartbeats are sent. The opt-in itself is on the home page; without a server, nothing leaves this device."
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap"/>
+
+                    <TextBox
+                    x:Name="MeshServerUrlTextBox"
+                    Header="Mesh server URL"
+                    PlaceholderText="https://...execute-api...amazonaws.com"
+                    LostFocus="MeshServerUrlTextBox_LostFocus"/>
+
+                    <TextBlock
+                    x:Name="MeshStatusText"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap"/>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </Grid>

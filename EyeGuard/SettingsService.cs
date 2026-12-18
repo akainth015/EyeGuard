@@ -25,6 +25,10 @@ namespace EyeGuard
 
         private const string SETTINGS_ADDON_PURCHASED_KEY = "SettingsAddonPurchased";
 
+        private const string MESH_ENABLED_KEY = "MeshEnabled";
+        private const string MESH_SERVER_URL_KEY = "MeshServerUrl";
+        private const string INSTALLATION_ID_KEY = "InstallationId";
+
         private static SettingsService _instance;
         public static SettingsService Instance
         {
@@ -220,6 +224,83 @@ namespace EyeGuard
                 {
                     ApplicationData.GetDefault().LocalSettings.Values.Remove(SETTINGS_ADDON_PURCHASED_KEY);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Whether the user opted in to mesh heartbeats. Off until they say otherwise: the mesh is the only
+        /// part of EyeGuard that talks to a server.
+        /// </summary>
+        public bool MeshEnabled
+        {
+            get
+            {
+                if (ApplicationData.GetDefault().LocalSettings.Values.TryGetValue(MESH_ENABLED_KEY, out var value))
+                {
+                    if (value is bool enabled)
+                    {
+                        return enabled;
+                    }
+                }
+                return false;
+            }
+            set
+            {
+                ApplicationData.GetDefault().LocalSettings.Values[MESH_ENABLED_KEY] = value;
+            }
+        }
+
+        /// <summary>
+        /// Where heartbeats go. Empty means this build has no mesh server, which disables heartbeats even
+        /// when the user has opted in.
+        /// </summary>
+        public string MeshServerUrl
+        {
+            get
+            {
+                if (ApplicationData.GetDefault().LocalSettings.Values.TryGetValue(MESH_SERVER_URL_KEY, out var value))
+                {
+                    if (value is string url && !string.IsNullOrWhiteSpace(url))
+                    {
+                        return url;
+                    }
+                }
+                return MeshDefaults.ServerUrl;
+            }
+            set
+            {
+                var trimmed = value?.Trim() ?? string.Empty;
+
+                if (trimmed.Length == 0)
+                {
+                    ApplicationData.GetDefault().LocalSettings.Values.Remove(MESH_SERVER_URL_KEY);
+                }
+                else
+                {
+                    ApplicationData.GetDefault().LocalSettings.Values[MESH_SERVER_URL_KEY] = trimmed;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Anonymous identifier for this installation, created on first use. It is the device's identity in
+        /// the mesh until pairing exists, and it is not tied to a user account.
+        /// </summary>
+        public string InstallationId
+        {
+            get
+            {
+                if (ApplicationData.GetDefault().LocalSettings.Values.TryGetValue(INSTALLATION_ID_KEY, out var value))
+                {
+                    if (value is string id && !string.IsNullOrWhiteSpace(id))
+                    {
+                        return id;
+                    }
+                }
+
+                var created = Guid.NewGuid().ToString("n");
+                ApplicationData.GetDefault().LocalSettings.Values[INSTALLATION_ID_KEY] = created;
+                return created;
             }
         }
     }

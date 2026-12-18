@@ -1,0 +1,42 @@
+[package]
+name = "mesh-hydro-service"
+publish = false
+version = "0.0.0"
+edition = "2024"
+
+[dependencies]
+# `embedded_runtime` brings the DFIR runtime that the generated code drives.
+hydro_lang = { git = "https://github.com/hydro-project/hydro.git", rev = "d657e81e388c224ec621b7581e06ad7e05bdddac", default-features = false, features = [
+    "embedded_runtime",
+] }
+mesh-hydro = { path = "../mesh-hydro", features = ["stageleft_macro_entrypoint"] }
+dfir_rs = { git = "https://github.com/hydro-project/hydro.git", rev = "d657e81e388c224ec621b7581e06ad7e05bdddac", default-features = false }
+stageleft = "*"
+axum = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+serde_json = "1"
+tokio = { version = "1.29.0", features = ["full"] }
+tokio-stream = { version = "0.1.3", default-features = false }
+lambda_runtime = "1.5.1"
+aws_lambda_events = { version = "1.2.2", default-features = false, features = ["apigw"] }
+http = "1.6.0"
+futures = "0.3.34"
+
+[build-dependencies]
+hydro_lang = { git = "https://github.com/hydro-project/hydro.git", rev = "d657e81e388c224ec621b7581e06ad7e05bdddac", default-features = false, features = [
+    "build",
+] }
+hydro_build_utils = { git = "https://github.com/hydro-project/hydro.git", rev = "d657e81e388c224ec621b7581e06ad7e05bdddac" }
+mesh-hydro = { path = "../mesh-hydro" }
+prettyplease = { version = "0.2.0", features = ["verbatim"] }
+
+[lints.clippy]
+uninlined_format_args = "allow"
+
+[[bin]]
+name = "server"
+path = "src/bin/server.rs"
+
+[[bin]]
+name = "mesh-lambda"
+path = "src/bin/lambda.rs"

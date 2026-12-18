@@ -47,6 +47,37 @@ namespace EyeGuard
         [DllImport("shell32.dll")]
         internal static extern int SHQueryUserNotificationState(out int pquns);
 
+        [LibraryImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static partial bool GetLastInputInfo(ref LastInputInfo plii);
+
+        [LibraryImport("kernel32.dll")]
+        internal static partial ulong GetTickCount64();
+
+        /// <summary>
+        /// UTC time of the last keyboard or mouse input, which is what "the user was last active on this
+        /// device" means in a heartbeat. Falls back to now when Windows cannot report it.
+        /// </summary>
+        internal static DateTimeOffset GetLastInputUtc()
+        {
+            var info = new LastInputInfo { Size = (uint)Marshal.SizeOf<LastInputInfo>() };
+            if (!GetLastInputInfo(ref info))
+            {
+                return DateTimeOffset.UtcNow;
+            }
+
+            // GetLastInputInfo reports the 32-bit tick count, so subtract in 32-bit to survive the wrap.
+            uint idleMilliseconds = (uint)GetTickCount64() - info.Time;
+            return DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(idleMilliseconds);
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct LastInputInfo
+        {
+            public uint Size;
+            public uint Time;
+        }
+
         [LibraryImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static partial bool EnumDisplayMonitors(IntPtr hdc, IntPtr lprcClip, MonitorEnumProc lpfnEnum, IntPtr dwData);

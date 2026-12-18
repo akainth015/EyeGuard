@@ -1,0 +1,4 @@
+[env]
+# hydro_deploy's cloud APIs pull in aws-lc-sys, whose Windows build wants NASM for assembly.
+# The crypto is only used by deployment tooling, so build it portably instead of requiring NASM.
+AWS_LC_SYS_NO_ASM = "1"

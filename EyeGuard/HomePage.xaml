@@ -132,6 +132,28 @@
                         Margin="0,8,0,0"/>
                 </StackPanel>
             </StackPanel>
+
+            <!-- Mesh opt-in. Not tied to the settings add-on: shadow mode needs heartbeats from everyone
+                 who is willing to send them. -->
+            <StackPanel Spacing="4" Margin="0,32,0,0" HorizontalAlignment="Center">
+                <CheckBox
+                    x:Name="MeshOptInCheckBox"
+                    Content="Send heartbeats to EyeGuard Mesh"
+                    Checked="MeshOptInCheckBox_Changed"
+                    Unchecked="MeshOptInCheckBox_Changed"/>
+                <TextBlock
+                    Text="A heartbeat every minute, while this device is unlocked, reporting when you were last active and when your next break is planned. No account, no typing, no browsing history."
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap"
+                    MaxWidth="420"/>
+                <TextBlock
+                    x:Name="MeshStatusText"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap"
+                    MaxWidth="420"/>
+            </StackPanel>
         </StackPanel>
     </Grid>
 </Page>

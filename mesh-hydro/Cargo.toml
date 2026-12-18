@@ -1,0 +1,30 @@
+[package]
+name = "mesh-hydro"
+publish = false
+version = "0.0.0"
+edition = "2024"
+
+[features]
+# Required by the Stageleft code generation machinery for the crate that holds the Hydro logic.
+stageleft_macro_entrypoint = []
+
+[dependencies]
+hydro_lang = { git = "https://github.com/hydro-project/hydro.git", rev = "d657e81e388c224ec621b7581e06ad7e05bdddac" }
+hydro_std = { git = "https://github.com/hydro-project/hydro.git", rev = "d657e81e388c224ec621b7581e06ad7e05bdddac" }
+stageleft = "*"
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+
+[build-dependencies]
+hydro_build_utils = { git = "https://github.com/hydro-project/hydro.git", rev = "d657e81e388c224ec621b7581e06ad7e05bdddac" }
+stageleft_tool = "*"
+
+[dev-dependencies]
+hydro_lang = { git = "https://github.com/hydro-project/hydro.git", rev = "d657e81e388c224ec621b7581e06ad7e05bdddac", features = [
+    "sim",
+    "viz",
+] }
+serde_json = "1"
+
+[lints.clippy]
+uninlined_format_args = "allow"
