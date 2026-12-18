@@ -23,12 +23,13 @@ env:
   CARGO_LAMBDA_VERSION: v1.9.2
   FUNCTION_NAME: eyeguard-mesh-api-dev
   RUST_VERSION: 1.100.1
-  # cargo-lambda builds provided.al2023 binaries through Zig, so no emulation is involved.
   LAMBDA_TARGET: aarch64-unknown-linux-gnu
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    # An arm64 runner builds the arm64 function natively. cargo-lambda reaches for Zig only when the host
+    # and the target differ, and the public repository gets these runners free.
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
 
@@ -43,7 +44,7 @@ jobs:
           cargo lambda --version
 
       - name: Add the Lambda target
-        run: rustup target add "$LAMBDA_TARGET"
+        run: rustup target add "$LAMBDA_TARGET" 2>/dev/null || true
 
       - name: Build the function
         working-directory: mesh-hydro-service
