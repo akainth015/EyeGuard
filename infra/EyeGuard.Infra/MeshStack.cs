@@ -68,6 +68,9 @@ public sealed class MeshStackProps : StackProps
     /// </summary>
     public string? GitHubOidcProviderArn { get; init; }
 
+    /// <summary>Name of the foundation stack, so the publishing role can read the code bucket from it.</summary>
+    public string? FoundationStackName { get; init; }
+
     /// <summary>CloudFront price class. The default covers North America and Europe only.</summary>
     public PriceClass PriceClass { get; init; } = PriceClass.PRICE_CLASS_100;
 }
@@ -254,6 +257,17 @@ public sealed class MeshStack : Stack
         });
 
         props.CodeBucket.GrantPut(role, props.CodeKey);
+        // Updating the function reads the object back with the caller's permissions, so the role needs read
+        // as well: without it Lambda reports AccessDenied from S3 rather than from itself.
+        props.CodeBucket.GrantRead(role, props.CodeKey);
+
+        // The workflow asks the foundation stack where the bucket is rather than being told, so the role needs
+        // to read that one stack's outputs.
+        role.AddToPolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Actions = ["cloudformation:DescribeStacks"],
+            Resources = [$"arn:aws:cloudformation:{Region}:{Account}:stack/{props.FoundationStackName}/*"],
+        }));
 
         role.AddToPolicy(new PolicyStatement(new PolicyStatementProps
         {

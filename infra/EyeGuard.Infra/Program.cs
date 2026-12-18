@@ -32,6 +32,7 @@ public static class Program
         {
             Stage = stage,
             CodeBucket = foundation.CodeBucket,
+            FoundationStackName = foundation.StackName,
             CodeKey = codeKey,
             DomainName = domain,
             Zone = foundation.Zone,
