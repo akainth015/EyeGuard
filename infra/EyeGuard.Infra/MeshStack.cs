@@ -251,7 +251,9 @@ public sealed class MeshStack : Stack
                 },
                 ["StringLike"] = new Dictionary<string, object>
                 {
-                    ["token.actions.githubusercontent.com:sub"] = $"repo:{props.GitHubRepository}:*",
+                    // Only the publishing branch. A wildcard here admits every other branch and pull
+                    // request in the repository, and this role can replace the deployed function code.
+                    ["token.actions.githubusercontent.com:sub"] = $"repo:{props.GitHubRepository}:ref:refs/heads/master",
                 },
             }),
         });

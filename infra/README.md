@@ -154,8 +154,8 @@ us-east-1 on-demand list prices, no traffic to speak of:
 
 | Item | Basis | $/mo |
 | --- | --- | --- |
-| CloudWatch custom metrics | ~15 metrics @ $0.30 | 4.50 |
-| CloudWatch alarms | 3 @ $0.10 | 0.30 |
+| CloudWatch custom metrics | 9 @ $0.30, inside the free ten | **0.00** |
+| CloudWatch alarms | 3 @ $0.10, inside the free ten | **0.00** |
 | Route53 hosted zone | only with a domain | 0.50 |
 | Lambda requests | 25,920 per device @ $0.20/M | 0.005 /device |
 | Lambda duration | 512 MiB × ~5 ms | ≈0 (inside the 400k GB-s free tier) |
@@ -168,29 +168,38 @@ AWS resources, and our records are aliases pointing at the distribution. That is
 should stay aliases — a `CNAME` is billed at $0.40/M queries, so switching to one *adds* cost.
 
 Fleet totals, including every free tier (Lambda 1M requests + 400k GB-s, CloudFront 10M requests +
-1 TB, CloudWatch 10 metrics + 10 alarms + 5 GB of logs):
+1 TB, CloudWatch 10 metrics + 10 alarms + 5 GB of logs). Metrics and alarms are not columns below: nine
+metrics and three alarms sit inside the free ten of each.
 
-| Fleet | Billable metrics | Lambda req. | Logs | CloudFront req. | Zone | **Total** |
-| --- | --- | --- | --- | --- | --- | --- |
-| 10 | 1.50 | 0 | 0 | 0 | 0.50 | **≈2.00** |
-| 100 | 1.50 | 0.32 | 0 | 0 | 0.50 | **≈2.32** |
-| 300 (current fleet) | 1.50 | 1.36 | 0.03 | 0 | 0.50 | **≈3.53** |
-| 1,000 | 1.50 | 4.98 | 6.44 | 16.72 | 0.50 | **≈30.13** |
-| 10,000 | 1.50 | 51.64 | 86.81 | 261.66 | 0.50 | **≈405** |
+| Fleet | Lambda req. | Logs | CloudFront req. | Zone | **Total** |
+| --- | --- | --- | --- | --- | --- |
+| 10 | 0 | 0 | 0 | 0.50 | **≈0.50** |
+| 100 | 0.32 | 0 | 0 | 0.50 | **≈0.82** |
+| 300 (current fleet) | 1.36 | 0.03 | 0 | 0.50 | **≈1.89** |
+| 1,000 | 4.98 | 6.44 | 16.72 | 0.50 | **≈28.64** |
+| 10,000 | 51.64 | 86.81 | 261.66 | 0.50 | **≈400.61** |
 
-Below a few hundred devices the whole bill is three small things: the metrics over CloudWatch's free 10,
-the Lambda requests over the free 1M, and a sliver of logs over the free 5 GB. Past that, CloudFront
-requests and log ingestion are the meters to watch. Levers, in order of effect: a slower heartbeat
-cadence (multiplies every per-device meter at once), keeping the metric set at or under ten, keeping
-heartbeat log lines short, and dropping the domain if the function URL is acceptable.
+The CloudFront column is `cloudfront` ingress only; a `function-url` deployment drops it and bills
+nothing for the URL itself.
 
-At 300 devices — the current fleet — the same shape with a trimmed metric set is ≈$2.03, and with a
-five-minute heartbeat cadence ≈$0.61. For comparison, a `t4g.nano` instance behind CloudFront is ≈$9.40
-and the same instance behind an ALB is ≈$34.60, of which the ALB and its two public IPv4 addresses are
-$23.73.
+Below a few hundred devices the whole bill is the Lambda requests past the free 1M plus a sliver of logs
+past the free 5 GB. Past that, CloudFront requests and log ingestion are the meters to watch. Levers, in
+order of effect: a slower heartbeat cadence (multiplies every per-device meter at once), keeping the
+metric and alarm count inside CloudWatch's free ten, keeping heartbeat log lines short, and dropping the
+domain if the function URL is acceptable.
+
+At 300 devices — the current fleet — it is ≈$1.89, and with a five-minute heartbeat cadence ≈$0.61. For
+comparison, a `t4g.nano` instance behind CloudFront is ≈$9.40 and the same instance behind an ALB is
+≈$34.60, of which the ALB and its two public IPv4 addresses are $23.73.
 
 ## Notes
 
+- **One dimension.** Every EMF line carries `Mode` and nothing else; platform, rejection reason, event
+  name, and app version are properties, still filterable in Logs Insights. Dimensions are what makes a
+  series and what CloudWatch charges for, so a dimension per reason or event name would let any caller
+  mint series as fast as it can invent a name — and a metric query must name every dimension of the
+  series it wants, which is why the dashboard and the alarms, which ask for `Mode=shadow`, only see
+  lines published this way.
 - **Price class 100** keeps the distribution on North American and European edges, which is the cheapest
   class; change `priceClass` if the fleet is elsewhere.
 - Both `cdk deploy` calls pass `--exclusively`. Without it the CLI deploys a named stack's dependencies as

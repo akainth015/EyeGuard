@@ -41,6 +41,9 @@ public sealed class FoundationStack : Stack
             BucketName = $"eyeguard-mesh-{props.Stage}-code-{Account}",
             BlockPublicAccess = BlockPublicAccess.BLOCK_ALL,
             Encryption = BucketEncryption.S3_MANAGED,
+            // Keeps the build that is currently deployed recoverable when a publish goes wrong, and is what
+            // makes the noncurrent-version lifecycle rule below do anything: without it, the rule is inert.
+            Versioned = true,
             EnforceSSL = true,
             RemovalPolicy = isProduction ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
             AutoDeleteObjects = !isProduction,

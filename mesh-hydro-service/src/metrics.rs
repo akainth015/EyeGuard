@@ -3,6 +3,13 @@
 //! Metrics are log lines rather than API calls: CloudWatch Logs turns them into metrics, so publishing
 //! costs one log line per heartbeat and nothing else. The metric names and dimensions are the ones the
 //! dashboard and alarms in `infra/` read.
+//!
+//! Every document carries exactly one dimension, `Mode`. Dimensions are what makes a series and what
+//! CloudWatch charges for, so a dimension per platform, rejection reason, or event name would multiply the
+//! bill and let any caller mint new series by inventing a reason or an event name. Those values travel as
+//! properties instead: still in the log line, still filtered in Logs Insights, but not a series. A metric
+//! query has to name every dimension of the series it wants, so this is also what makes the dashboard and
+//! the alarm queries in `infra/` match anything at all.
 
 use chrono::{DateTime, Utc};
 use mesh_hydro::HeartbeatAnswer;
@@ -90,10 +97,7 @@ impl Metrics {
 
         self.emit(
             answer.response.server_time_utc.timestamp_millis(),
-            &[
-                ("Platform", platform.to_owned()),
-                ("Mode", wire::SHADOW_MODE.to_owned()),
-            ],
+            &[("Mode", wire::SHADOW_MODE.to_owned())],
             &[
                 ("Heartbeats", "Count", 1.0),
                 (
@@ -115,20 +119,19 @@ impl Metrics {
                 ("PlannedLead", "Seconds", round(planned_lead_seconds, 1)),
                 ("ClientClockSkew", "Milliseconds", round(clock_skew_ms, 1)),
             ],
-            &[("Mode", json!(wire::SHADOW_MODE))],
+            &[
+                ("Mode", json!(wire::SHADOW_MODE)),
+                ("Platform", json!(platform)),
+            ],
         );
     }
 
     pub fn rejected_heartbeat(&self, platform: &str, reason: &str) {
         self.emit(
             Utc::now().timestamp_millis(),
-            &[
-                ("Platform", platform.to_owned()),
-                ("Mode", wire::SHADOW_MODE.to_owned()),
-                ("Reason", reason.to_owned()),
-            ],
+            &[("Mode", wire::SHADOW_MODE.to_owned())],
             &[("RejectedHeartbeats", "Count", 1.0)],
-            &[("Reason", json!(reason))],
+            &[("Platform", json!(platform)), ("Reason", json!(reason))],
         );
     }
 
@@ -148,13 +151,11 @@ impl Metrics {
 
         self.emit(
             event.occurred_at_utc.timestamp_millis(),
-            &[
-                ("Platform", platform.to_owned()),
-                ("Mode", wire::SHADOW_MODE.to_owned()),
-                ("EventName", event.name.clone()),
-            ],
+            &[("Mode", wire::SHADOW_MODE.to_owned())],
             &[("Events", "Count", 1.0)],
             &[
+                ("Platform", json!(platform)),
+                ("EventName", json!(event.name)),
                 ("AppVersion", json!(app_version)),
                 ("Properties", json!(properties)),
             ],
@@ -164,13 +165,9 @@ impl Metrics {
     pub fn rejected_events(&self, platform: &str, dropped: u32, reason: &str) {
         self.emit(
             Utc::now().timestamp_millis(),
-            &[
-                ("Platform", platform.to_owned()),
-                ("Mode", wire::SHADOW_MODE.to_owned()),
-                ("Reason", reason.to_owned()),
-            ],
+            &[("Mode", wire::SHADOW_MODE.to_owned())],
             &[("RejectedEvents", "Count", dropped as f64)],
-            &[("Reason", json!(reason))],
+            &[("Platform", json!(platform)), ("Reason", json!(reason))],
         );
     }
 }
